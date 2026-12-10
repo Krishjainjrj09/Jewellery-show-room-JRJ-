@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Jewellery Billing & Invoice</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+<div class="app">
+
+  <header class="top">
+    <div class="brand">
+      <div class="brand-mark" id="brandInitial"><span>J</span></div>
+      <div>
+        <h1 id="headerShopName">My Jewellery Showroom</h1>
+        <p>Billing &amp; invoice</p>
+      </div>
+    </div>
+    <nav class="tabs">
+      <button class="tab-btn active" data-tab="billing">New bill</button>
+      <button class="tab-btn" data-tab="history">History</button>
+      <button class="tab-btn" data-tab="settings">Settings</button>
+    </nav>
+  </header>
+
+  <!-- ============ NEW BILL TAB ============ -->
+  <section id="tab-billing">
+    <div class="card">
+      <h2>Customer details</h2>
+      <div class="grid grid-3">
+        <div class="field"><label>Customer name</label><input type="text" id="custName" placeholder="Full name"></div>
+        <div class="field"><label>Phone</label><input type="text" id="custPhone" placeholder="10-digit number"></div>
+        <div class="field"><label>Invoice date</label><input type="date" id="invDate"></div>
+      </div>
+      <div class="grid grid-2" style="margin-top:12px;">
+        <div class="field"><label>Address (optional)</label><input type="text" id="custAddress" placeholder="Address"></div>
+        <div class="field"><label>Customer GSTIN (optional)</label><input type="text" id="custGstin" placeholder="If applicable"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="row-between">
+        <h2 style="margin-bottom:0;">Add item</h2>
+      </div>
+      <div class="item-form" style="margin-top:14px;">
+        <div class="grid grid-3">
+          <div class="field"><label>Item description</label><input type="text" id="itDesc" list="itemNamesList" placeholder="Pick or type an item name" autocomplete="off"></div>
+          <datalist id="itemNamesList"></datalist>
+          <div class="field">
+            <label>Metal / type</label>
+            <select id="itMetal">
+              <option value="Gold">Gold</option>
+              <option value="Silver">Silver</option>
+              <option value="Platinum">Platinum</option>
+              <option value="Diamond">Diamond</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Pricing method</label>
+            <select id="itMode">
+              <option value="weight">By weight (rate x weight + wastage)</option>
+              <option value="fixed">Fixed price</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-3" style="margin-top:10px;">
+          <div class="field"><label>HSN code</label><input type="text" id="itHsn" placeholder="e.g. 7113"></div>
+          <div class="field"><label>Purity</label><input type="text" id="itPurity" placeholder="e.g. 916, 22K"></div>
+          <div class="field"><label>Quantity</label><input type="number" id="itQty" min="1" step="1" value="1"></div>
+        </div>
+
+        <div class="grid grid-5 mode-fields active" id="fields-weight" style="margin-top:10px;">
+          <div class="field"><label>Gr. Wt (Gms)</label><input type="number" id="itGrossWt" min="0" step="0.001" placeholder="0.000"></div>
+          <div class="field"><label>Net Wt (Gms)</label><input type="number" id="itNetWt" min="0" step="0.001" placeholder="0.000"></div>
+          <div class="field"><label>Making (₹)</label><input type="number" id="itMaking" min="0" step="0.01" value="0"></div>
+          <div class="field"><label>Gram rate (₹)</label><input type="number" id="itRate" min="0" step="0.01" placeholder="0.00"></div>
+          <div class="field"><label>Wastage %</label><input type="number" id="itWastage" min="0" step="0.01" value="0"></div>
+        </div>
+
+        <div class="grid grid-3 mode-fields" id="fields-fixed" style="margin-top:10px;">
+          <div class="field"><label>Fixed price (₹)</label><input type="number" id="itFixedPrice" min="0" step="0.01" placeholder="0.00"></div>
+        </div>
+
+        <div class="btn-row">
+          <button class="btn btn-gold" id="addItemBtn">Add item to bill</button>
+          <span class="muted" id="itemLivePreview" style="align-self:center;"></span>
+        </div>
+      </div>
+
+      <table id="itemsTable">
+        <thead>
+          <tr>
+            <th>Item</th><th>HSN</th><th>Purity</th><th class="num">Gr.Wt</th><th class="num">Net.Wt</th><th class="num">Making</th><th class="num">Rate</th><th class="num">Amount (₹)</th><th></th>
+          </tr>
+        </thead>
+        <tbody id="itemsBody"></tbody>
+      </table>
+      <div id="itemsEmpty" class="empty">No items added yet. Add items above to build the bill.</div>
+    </div>
+
+    <div class="card">
+      <h2>Totals</h2>
+      <div class="grid grid-4">
+        <div class="field"><label>Discount (₹)</label><input type="number" id="discount" min="0" step="0.01" value="0"></div>
+        <div class="field"><label>CGST %</label><input type="number" id="cgstPercent" min="0" step="0.01" value="0"></div>
+        <div class="field"><label>SGST %</label><input type="number" id="sgstPercent" min="0" step="0.01" value="0"></div>
+        <div class="field"><label>IGST %</label><input type="number" id="igstPercent" min="0" step="0.01" value="0"></div>
+      </div>
+      <div class="field" style="margin-top:12px;"><label>Notes (optional)</label><input type="text" id="invNotes" placeholder="e.g. old gold exchanged"></div>
+      <div class="totals" style="margin-top:14px;">
+        <table>
+          <tr><td>Total amount before tax</td><td class="num" id="sumSubtotal">₹0.00</td></tr>
+          <tr><td>Discount</td><td class="num" id="sumDiscount">- ₹0.00</td></tr>
+          <tr><td id="sumCgstLabel">CGST</td><td class="num" id="sumCgst">₹0.00</td></tr>
+          <tr><td id="sumSgstLabel">SGST</td><td class="num" id="sumSgst">₹0.00</td></tr>
+          <tr><td id="sumIgstLabel">IGST</td><td class="num" id="sumIgst">₹0.00</td></tr>
+          <tr><td>Round off</td><td class="num" id="sumRoundOff">₹0.00</td></tr>
+          <tr class="grand"><td>Total amount after tax</td><td class="num" id="sumTotal">₹0.00</td></tr>
+        </table>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-maroon" id="saveInvoiceBtn">Save &amp; download invoice PDF</button>
+        <button class="btn" id="clearBillBtn">Clear bill</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ HISTORY TAB ============ -->
+  <section id="tab-history" style="display:none;">
+    <div class="card">
+      <h2>Invoice history</h2>
+      <div class="search-bar">
+        <input type="text" id="historySearch" placeholder="Search by customer name, phone, or invoice number">
+      </div>
+      <table>
+        <thead>
+          <tr><th>Invoice</th><th>Date</th><th>Customer</th><th class="num">Total (₹)</th><th></th></tr>
+        </thead>
+        <tbody id="historyBody"></tbody>
+      </table>
+      <div id="historyEmpty" class="empty">No invoices saved yet.</div>
+    </div>
+  </section>
+
+  <!-- ============ SETTINGS TAB ============ -->
+  <section id="tab-settings" style="display:none;">
+    <div class="card">
+      <h2>Shop details <span class="hint">shown on the printed invoice header</span></h2>
+      <div class="grid grid-2">
+        <div class="field"><label>Shop name</label><input type="text" id="setShopName" placeholder="Your showroom name"></div>
+        <div class="field"><label>Proprietor</label><input type="text" id="setProprietor" placeholder="Owner's name"></div>
+      </div>
+      <div class="field" style="margin-top:12px;"><label>Tagline (optional)</label><input type="text" id="setTagline" placeholder="e.g. a blessing line printed above the invoice"></div>
+      <div class="field" style="margin-top:12px;"><label>Address</label><input type="text" id="setAddress" placeholder="Shop address"></div>
+      <div class="grid grid-3" style="margin-top:12px;">
+        <div class="field"><label>Phone (Ph)</label><input type="text" id="setPhone" placeholder="Landline"></div>
+        <div class="field"><label>Cell</label><input type="text" id="setCell" placeholder="Mobile number"></div>
+        <div class="field"><label>Email</label><input type="text" id="setEmail" placeholder="Email address"></div>
+      </div>
+      <div class="field" style="margin-top:12px;"><label>GSTIN</label><input type="text" id="setTaxId" placeholder="e.g. 22AAAAA0000A1Z5"></div>
+    </div>
+
+    <div class="card">
+      <h2>Default rates <span class="hint">used to auto-fill new items — still editable per item</span></h2>
+      <div class="grid grid-3">
+        <div class="field"><label>Gold ₹/gram</label><input type="number" id="rateGold" min="0" step="0.01" value="0"></div>
+        <div class="field"><label>Silver ₹/gram</label><input type="number" id="rateSilver" min="0" step="0.01" value="0"></div>
+        <div class="field"><label>Platinum ₹/gram</label><input type="number" id="ratePlatinum" min="0" step="0.01" value="0"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Default tax rates <span class="hint">pre-fills CGST/SGST/IGST on each new bill</span></h2>
+      <div class="grid grid-3">
+        <div class="field"><label>CGST %</label><input type="number" id="rateCgst" min="0" step="0.01" value="0"></div>
+        <div class="field"><label>SGST %</label><input type="number" id="rateSgst" min="0" step="0.01" value="0"></div>
+        <div class="field"><label>IGST %</label><input type="number" id="rateIgst" min="0" step="0.01" value="0"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Invoice numbering</h2>
+      <div class="grid grid-2">
+        <div class="field"><label>Prefix (optional)</label><input type="text" id="setPrefix" placeholder="Leave blank for plain S.No."></div>
+        <div class="field"><label>Next S.No.</label><input type="number" id="setNextNo" min="1" step="1" value="1"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Item name list <span class="hint">shown as a dropdown when adding items — one name per line</span></h2>
+      <div class="field"><textarea id="setItemNames" rows="6"></textarea></div>
+    </div>
+
+    <div class="card">
+      <h2>Terms &amp; conditions <span class="hint">printed at the bottom of the invoice, one line each</span></h2>
+      <div class="field"><textarea id="setTerms" rows="4"></textarea></div>
+      <div class="btn-row">
+        <button class="btn btn-gold" id="saveSettingsBtn">Save settings</button>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<!-- Printable invoice, hidden on screen -->
+<div id="invoice-print"></div>
+
+<!-- View invoice modal -->
+<div class="modal-backdrop" id="viewModal">
+  <div class="modal">
+    <div class="modal-head">
+      <h3 class="serif" style="margin:0;font-size:16px;" id="viewModalTitle">Invoice</h3>
+      <div style="display:flex;gap:8px;">
+        <button class="btn btn-sm btn-gold" id="printFromModal">Download PDF</button>
+        <button class="btn btn-sm btn-ghost" id="deleteFromModal">Delete</button>
+        <button class="btn btn-sm" id="closeModal">Close</button>
+      </div>
+    </div>
+    <div class="modal-body" id="viewModalBody"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="js/app.js"></script>
+</body>
+</html>
